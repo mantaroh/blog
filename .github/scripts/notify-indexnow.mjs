@@ -1,40 +1,9 @@
-import { execFileSync } from 'node:child_process';
+import { sourceFiles } from './post-files.mjs';
 
 const SITE = 'https://blog.mantaroh.org';
 const HOST = 'blog.mantaroh.org';
 const KEY = '8f3d7c2a6b4e91d0c5a7f2b8e1d6c3a9';
 const KEY_LOCATION = `${SITE}/${KEY}.txt`;
-
-function git(args) {
-  return execFileSync('git', args, { encoding: 'utf8' }).trim();
-}
-
-function sourceFiles() {
-  const eventName = process.env.EVENT_NAME || 'workflow_dispatch';
-
-  if (eventName === 'push') {
-    const before = process.env.BEFORE_SHA;
-    const after = process.env.AFTER_SHA || 'HEAD';
-
-    if (before && !/^0+$/.test(before)) {
-      return git([
-        'diff',
-        '--name-only',
-        '--diff-filter=AM',
-        before,
-        after,
-        '--',
-        'src/content/blog',
-      ])
-        .split('\n')
-        .filter((file) => file.endsWith('.md'));
-    }
-  }
-
-  return git(['ls-files', 'src/content/blog'])
-    .split('\n')
-    .filter((file) => file.endsWith('.md'));
-}
 
 const ids = [...new Set(sourceFiles().map((file) => file.split('/').pop().replace(/\.md$/, '')))];
 if (ids.length === 0) {

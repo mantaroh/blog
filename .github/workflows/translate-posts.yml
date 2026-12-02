@@ -7,6 +7,11 @@ on:
     paths:
       - 'src/content/blog/**/*.md'
   workflow_dispatch:
+    inputs:
+      source_path:
+        description: 'Optional Japanese post path to translate (blank means all posts)'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -30,6 +35,12 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Install dependencies
+        run: npm install
+
+      - name: Test translation safeguards
+        run: npm test
+
       - name: Translate published Japanese posts
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -37,7 +48,11 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}
+          SOURCE_PATH: ${{ inputs.source_path }}
         run: node .github/scripts/translate-posts.mjs
+
+      - name: Validate site before committing translations
+        run: npm run build
 
       - name: Commit translated posts
         run: |
@@ -59,4 +74,5 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}
+          SOURCE_PATH: ${{ inputs.source_path }}
         run: node .github/scripts/notify-indexnow.mjs

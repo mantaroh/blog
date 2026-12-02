@@ -1,5 +1,5 @@
 ---
-title: Fast & Slow No. 1: Availability Heuristic
+title: "Fast & Slow No. 1: Availability Heuristic"
 description: Reading notes on *Thinking, Fast and Slow*
 pubDate: 2026-11-17
 updatedDate: 2026-11-17

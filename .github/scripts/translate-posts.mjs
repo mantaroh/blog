@@ -1,8 +1,8 @@
-import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { parseFrontmatter, validateTranslation } from './frontmatter.mjs';
+import { sourceFiles } from './post-files.mjs';
 
-const SOURCE_DIR = 'src/content/blog';
 const TARGET_DIR = 'src/content/blog-en';
 const MODEL = process.env.OPENAI_TRANSLATION_MODEL || 'gpt-5.6-luna';
 const apiKey = process.env.OPENAI_API_KEY;
@@ -11,43 +11,8 @@ if (!apiKey) {
   throw new Error('OPENAI_API_KEY is not configured.');
 }
 
-function git(args) {
-  return execFileSync('git', args, { encoding: 'utf8' }).trim();
-}
-
 function published(markdown) {
-  const match = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
-  if (!match) return true;
-
-  const draft = match[1].match(/^draft:\s*(true|false)\s*$/m);
-  return !draft || draft[1] !== 'true';
-}
-
-function sourceFiles() {
-  const eventName = process.env.EVENT_NAME || 'workflow_dispatch';
-
-  if (eventName === 'push') {
-    const before = process.env.BEFORE_SHA;
-    const after = process.env.AFTER_SHA || 'HEAD';
-
-    if (before && !/^0+$/.test(before)) {
-      return git([
-        'diff',
-        '--name-only',
-        '--diff-filter=AM',
-        before,
-        after,
-        '--',
-        SOURCE_DIR,
-      ])
-        .split('\n')
-        .filter((file) => file.endsWith('.md'));
-    }
-  }
-
-  return git(['ls-files', SOURCE_DIR])
-    .split('\n')
-    .filter((file) => file.endsWith('.md'));
+  return parseFrontmatter(markdown, 'source post').document.get('draft') !== true;
 }
 
 function extractOutputText(response) {
@@ -72,6 +37,7 @@ async function translate(markdown, filename) {
     'Preserve Markdown structure exactly where practical.',
     'Preserve URLs, image paths, HTML, code blocks, inline code, commands, filenames, identifiers, product names, and proper nouns unless a standard English form exists.',
     'Preserve YAML frontmatter keys. Keep pubDate and draft values unchanged.',
+    'Return valid YAML frontmatter. Always double-quote title, description, and tag strings, escaping quotes and backslashes. A colon followed by a space must stay inside quotes.',
     'Translate title and description values in frontmatter. Translate human-language tag values only when there is a natural English equivalent.',
     'Do not add the AI-translation disclosure; the site template adds it automatically.',
     'Return only the complete translated Markdown file, with no surrounding code fence.',
@@ -112,7 +78,7 @@ async function translate(markdown, filename) {
     throw new Error(`No translated text returned for ${filename}.`);
   }
 
-  return cleanMarkdown(output);
+  return validateTranslation(markdown, cleanMarkdown(output), filename);
 }
 
 await mkdir(TARGET_DIR, { recursive: true });
