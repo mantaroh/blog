@@ -1,11 +1,12 @@
 import { sourceFiles } from './post-files.mjs';
+import { postId } from '../../src/utils/post-id.mjs';
 
 const SITE = 'https://blog.mantaroh.org';
 const HOST = 'blog.mantaroh.org';
 const KEY = '8f3d7c2a6b4e91d0c5a7f2b8e1d6c3a9';
 const KEY_LOCATION = `${SITE}/${KEY}.txt`;
 
-const ids = [...new Set(sourceFiles().map((file) => file.split('/').pop().replace(/\.md$/, '')))];
+const ids = [...new Set(sourceFiles().map((file) => postId({ entry: file.slice('src/content/blog/'.length) })))];
 if (ids.length === 0) {
   console.log('No article URLs to submit to IndexNow.');
   process.exit(0);

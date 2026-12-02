@@ -6,8 +6,17 @@ import path from 'node:path';
 import test from 'node:test';
 import { parseFrontmatter, validateTranslation } from './frontmatter.mjs';
 import { sourceFiles } from './post-files.mjs';
+import { postId } from '../../src/utils/post-id.mjs';
 
 const source = '---\ntitle: 原題\ndescription: 説明\npubDate: 2026-11-17\nupdatedDate: 2026-11-18\ndraft: false\ntags: [心理学]\n---\n本文\n';
+
+test('uses identical route IDs for composed and decomposed Japanese names', () => {
+  const entry = '2026-12-01-ドイツ圏の-vps-サービス-hetzner-とcontabo.md';
+  assert.equal(postId({ entry: entry.normalize('NFD') }), entry.replace(/\.md$/, ''));
+  assert.equal(postId({ entry }), postId({ entry: entry.normalize('NFD') }));
+  assert.equal(postId({ entry: 'Notes/My Post!/index.md' }), 'notes/my-post');
+  assert.equal(postId({ entry, data: { slug: 'Custom/ドイツ' } }), 'Custom/ドイツ');
+});
 
 test('rejects the unquoted colon that broke the production build', () => {
   const invalid = source.replace('title: 原題', 'title: Fast & Slow No. 1: Availability Heuristic');

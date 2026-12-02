@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { postId } from './utils/post-id.mjs';
 
 const schema = z.object({
   title: z.string(),
@@ -12,12 +13,12 @@ const schema = z.object({
 });
 
 const blog = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
+  loader: glob({ pattern: '**/*.md', base: './src/content/blog', generateId: postId }),
   schema
 });
 
 const blogEn = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/blog-en' }),
+  loader: glob({ pattern: '**/*.md', base: './src/content/blog-en', generateId: postId }),
   schema
 });
 
